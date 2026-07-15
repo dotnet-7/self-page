@@ -1,1 +1,530 @@
-<!doctype html><html lang=""><head><script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6771929648020101" crossorigin="anonymous"></script><meta charset="utf-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="favicon.ico"><title>selfpage</title><script defer="defer" src="js/chunk-vendors.a1c2c885.js"></script><script defer="defer" src="js/app.56ef9849.js"></script><link href="css/app.d799f2aa.css" rel="stylesheet"></head><body><noscript><strong>We're sorry but selfpage doesn't work properly without JavaScript enabled. Please enable it to continue.</strong></noscript><div id="app"></div></body></html>
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="favicon.ico">
+  <title>Terminal - Resume</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    ::selection { background: #444; color: #0f0; }
+
+    body {
+      background: #0c0c0c;
+      color: #cccccc;
+      font-family: 'Fira Code', 'Cascadia Code', 'Consolas', 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .terminal {
+      max-width: 880px; margin: 0 auto; padding: 20px;
+      height: 100vh; display: flex; flex-direction: column;
+    }
+
+    .title-bar {
+      background: #1a1a1a; border: 1px solid #333; border-bottom: none;
+      border-radius: 6px 6px 0 0; padding: 8px 14px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .title-bar .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .title-bar .dot.red { background: #ff5f57; }
+    .title-bar .dot.yellow { background: #febc2e; }
+    .title-bar .dot.green { background: #28c840; }
+    .title-bar .title-text { flex: 1; text-align: center; color: #888; font-size: 12px; }
+    .lang-badge {
+      background: #1a2332; border: 1px solid #2a3a4e; border-radius: 3px;
+      padding: 2px 8px; color: #82aaff; font-size: 11px; cursor: pointer;
+      transition: background 0.2s;
+    }
+    .lang-badge:hover { background: #2a3a4e; }
+
+    .terminal-body {
+      background: #0c0c0c; border: 1px solid #333; border-top: none;
+      border-radius: 0 0 6px 6px; padding: 20px;
+      flex: 1; overflow-y: auto; min-height: 0;
+    }
+
+    .terminal-body::-webkit-scrollbar { width: 8px; }
+    .terminal-body::-webkit-scrollbar-track { background: #111; }
+    .terminal-body::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
+    .terminal-body::-webkit-scrollbar-thumb:hover { background: #555; }
+
+    .line { white-space: pre-wrap; word-break: break-all; }
+    .line.empty { height: 1.6em; }
+
+    .prompt { color: #28c840; }
+    .command { color: #ffffff; font-weight: 700; }
+    .path { color: #6ec6ff; }
+    .keyword { color: #c792ea; }
+    .string { color: #c3e88d; }
+    .comment { color: #546e7a; font-style: italic; }
+    .accent { color: #ffcb6b; }
+    .dim { color: #676e95; }
+
+    .link {
+      color: #82aaff; text-decoration: none;
+      border-bottom: 1px solid transparent; transition: border-color 0.2s;
+    }
+    .link:hover { border-bottom-color: #82aaff; }
+
+    .cursor {
+      display: inline-block; width: 8px; height: 16px; background: #28c840;
+      animation: blink 1s step-end infinite; vertical-align: text-bottom; margin-left: 2px;
+    }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    .skill-bar-container { display: inline-flex; align-items: center; gap: 6px; }
+    .skill-bar {
+      display: inline-block; width: 200px; height: 10px;
+      border: 1px solid #444; border-radius: 2px; overflow: hidden; vertical-align: middle;
+    }
+    .skill-bar-fill {
+      height: 100%; background: #28c840; border-radius: 1px; transition: width 1.5s ease;
+    }
+
+    .ascii-art { color: #28c840; font-size: 11px; line-height: 1.2; }
+
+    .help-table { display: grid; grid-template-columns: 150px 1fr; gap: 2px 16px; }
+    .help-cmd { color: #c792ea; }
+    .help-desc { color: #888; }
+
+    .tag {
+      display: inline-block; background: #1a2332; border: 1px solid #2a3a4e;
+      border-radius: 3px; padding: 1px 6px; margin: 2px; color: #82aaff; font-size: 12px;
+    }
+
+    .timeline-dot {
+      display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+      background: #28c840; margin-left: -21px; margin-right: 8px; vertical-align: middle;
+    }
+
+    .repo-card {
+      border: 1px solid #333; border-radius: 4px; padding: 10px 14px; margin: 6px 0;
+      background: #111;
+    }
+    .repo-name { color: #82aaff; font-weight: 700; }
+    .repo-desc { color: #aaa; font-size: 13px; }
+    .repo-meta { color: #676e95; font-size: 12px; }
+
+    @media (max-width: 600px) {
+      .terminal { padding: 10px; }
+      .terminal-body { padding: 14px; }
+      body { font-size: 12px; }
+      .skill-bar { width: 120px; }
+      .ascii-art { font-size: 7px; }
+      .help-table { grid-template-columns: 120px 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="terminal">
+    <div class="title-bar">
+      <span class="dot red"></span>
+      <span class="dot yellow"></span>
+      <span class="dot green"></span>
+      <span class="title-text" id="titleText">visitor@resume: ~</span>
+      <span class="lang-badge" id="langBadge" title="Switch language">EN</span>
+    </div>
+    <div class="terminal-body" id="output"></div>
+  </div>
+
+  <script src="resume.config.js"></script>
+  <script>
+    const output = document.getElementById('output');
+    const C = RESUME_CONFIG;
+    const langBadge = document.getElementById('langBadge');
+
+    let currentLang = 'en';
+
+    function t() { return I18N[currentLang]; }
+    function b() { return C.basic; }
+    function loc(key) {
+      const zhKey = key + '_zh';
+      return currentLang === 'zh' && b()[zhKey] ? b()[zhKey] : b()[key];
+    }
+
+    function updateLangBadge() {
+      langBadge.textContent = currentLang === 'zh' ? '中文' : 'EN';
+    }
+
+    function switchLang(lang) {
+      if (lang !== 'en' && lang !== 'zh') return false;
+      currentLang = lang;
+      updateLangBadge();
+      return true;
+    }
+
+    langBadge.addEventListener('click', () => {
+      const newLang = currentLang === 'en' ? 'zh' : 'en';
+      removeCursor();
+      addPrompt('lang ' + newLang);
+      addEmpty();
+      switchLang(newLang);
+      addLine(`<span class="string">${t().langSwitched(newLang)}</span>`);
+      addEmpty();
+      addCursor();
+      output.scrollTop = output.scrollHeight;
+    });
+
+    document.getElementById('titleText').textContent = `visitor@${b().name.toLowerCase().replace(/\s+/g, '-')}: ~`;
+    document.title = `Terminal - ${b().name}`;
+
+    const langColors = {
+      'TypeScript': '#3178c6', 'JavaScript': '#f1e05a', 'Python': '#3572A5',
+      'Go': '#00ADD8', 'Rust': '#dea584', 'Java': '#b07219', 'C++': '#f34b7d',
+      'Shell': '#89e051', 'HTML': '#e34c26', 'CSS': '#563d7c', 'Vue': '#41b883',
+      'SQL': '#e38c00',
+    };
+
+    function el(tag, cls, html) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (html !== undefined) e.innerHTML = html;
+      return e;
+    }
+
+    function addLine(content, cls) {
+      const line = el('div', 'line' + (cls ? ' ' + cls : ''));
+      if (typeof content === 'string') line.innerHTML = content;
+      else line.appendChild(content);
+      output.appendChild(line);
+      return line;
+    }
+
+    function addEmpty() { addLine('', 'empty'); }
+
+    function addPrompt(cmd) {
+      addLine(`<span class="prompt">visitor@page</span>:<span class="path">~</span>$ <span class="command">${cmd}</span>`);
+    }
+
+    function addSectionHeader(title) {
+      addLine(`<span class="comment">┌─────────────────────────────────────────────┐</span>`);
+      addLine(`<span class="comment">│</span> <span class="accent">${title}</span>`);
+      addLine(`<span class="comment">└─────────────────────────────────────────────┘</span>`);
+    }
+
+    function renderAbout() {
+      addSectionHeader(t().sections.about);
+      addEmpty();
+      const lines = [
+        `<span class="keyword">const</span> <span class="string">aboutMe</span> = {`,
+        `  name:      <span class="string">"${loc('name')}"</span>,`,
+        `  title:     <span class="string">"${loc('title')}"</span>,`,
+        `  location:  <span class="string">"${loc('location')}"</span>,`,
+        `  email:     <span class="string">"${b().email}"</span>,`,
+        `  github:    <span class="string">"${b().github}"</span>,`,
+        `  blog:      <span class="string">"${b().blog}"</span>,`,
+        `  linkedin:  <span class="string">"${b().linkedin}"</span>,`,
+        `  summary:   <span class="string">"${loc('summary')}"</span>,`,
+        `};`,
+      ];
+      lines.forEach(l => addLine(l));
+    }
+
+    function renderEducation() {
+      addSectionHeader(t().sections.education);
+      addEmpty();
+      C.education.forEach((e, i) => {
+        const school = currentLang === 'zh' && e.school_zh ? e.school_zh : e.school;
+        const degree = currentLang === 'zh' && e.degree_zh ? e.degree_zh : e.degree;
+        const notes = currentLang === 'zh' && e.notes_zh ? e.notes_zh : e.notes;
+        addLine(`<span class="timeline-dot"></span><span class="accent">${school}</span>  <span class="dim">// ${e.period}</span>`);
+        addLine(`  <span class="keyword">${degree}</span>`);
+        notes.forEach(n => addLine(`  <span class="comment">- ${n}</span>`));
+        if (i < C.education.length - 1) addEmpty();
+      });
+    }
+
+    function renderExperience() {
+      addSectionHeader(t().sections.experience);
+      addEmpty();
+      C.experience.forEach((exp, i) => {
+        const company = currentLang === 'zh' && exp.company_zh ? exp.company_zh : exp.company;
+        const role = currentLang === 'zh' && exp.role_zh ? exp.role_zh : exp.role;
+        const descs = currentLang === 'zh' && exp.descriptions_zh ? exp.descriptions_zh : exp.descriptions;
+        addLine(`<span class="timeline-dot"></span><span class="accent">${company}</span>  <span class="dim">// ${exp.period}</span>`);
+        addLine(`  <span class="keyword">${role}</span>`);
+        descs.forEach(d => addLine(`  <span class="string">▸</span> ${d}`));
+        if (i < C.experience.length - 1) addEmpty();
+      });
+    }
+
+    function renderStack() {
+      addSectionHeader(t().sections.stack);
+      addEmpty();
+      const catMap = t().stackCategories;
+      const categories = {
+        [catMap.Languages]: C.stack.languages,
+        [catMap.Frontend]: C.stack.frontend,
+        [catMap.Backend]: C.stack.backend,
+        [catMap.Databases]: C.stack.databases,
+        [catMap.DevOps]: C.stack.devops,
+        [catMap.Tools]: C.stack.tools,
+      };
+      Object.entries(categories).forEach(([cat, items]) => {
+        const tagsHtml = items.map(t => `<span class="tag">${t}</span>`).join(' ');
+        addLine(`<span class="keyword">${cat.padEnd(12)}</span> ${tagsHtml}`);
+      });
+    }
+
+    function renderSkills() {
+      addSectionHeader(t().sections.skills);
+      addEmpty();
+      C.skills.forEach(s => {
+        const container = el('div', 'line skill-bar-container');
+        const label = el('span', '');
+        label.textContent = s.name.padEnd(24);
+        container.appendChild(label);
+        const bar = el('span', 'skill-bar');
+        const fill = el('span', 'skill-bar-fill');
+        fill.style.width = '0%';
+        bar.appendChild(fill);
+        container.appendChild(bar);
+        const pct = el('span', '');
+        pct.textContent = ` ${s.level}%`;
+        container.appendChild(pct);
+        addLine(container);
+        requestAnimationFrame(() => { fill.style.width = s.level + '%'; });
+      });
+    }
+
+    function renderRepos() {
+      addSectionHeader(t().sections.repos);
+      addEmpty();
+      C.repos.forEach(r => {
+        const desc = currentLang === 'zh' && r.desc_zh ? r.desc_zh : r.desc;
+        const card = el('div', 'repo-card');
+        const langColor = langColors[r.lang] || '#888';
+        card.innerHTML =
+          `<div><span class="repo-name">${r.name}</span></div>` +
+          `<div class="repo-desc">${desc}</div>` +
+          `<div class="repo-meta">` +
+          `<span style="display:inline-flex;align-items:center;gap:3px;margin-right:12px;">` +
+          `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${langColor};"></span> ${r.lang}</span>` +
+          `<span>⭐ ${r.stars}</span>` +
+          `<span style="margin-left:16px;"><a class="link" href="${r.url}" target="_blank">${r.url}</a></span>` +
+          `</div>`;
+        addLine(card);
+      });
+    }
+
+    function renderContact() {
+      addSectionHeader(t().sections.contact);
+      addEmpty();
+      const lines = [
+        `  Email:    <a class="link" href="mailto:${b().email}">${b().email}</a>`,
+        `  GitHub:   <a class="link" href="${b().github}" target="_blank">${b().github}</a>`,
+        `  Blog:     <a class="link" href="${b().blog}" target="_blank">${b().blog}</a>`,
+        `  LinkedIn: <a class="link" href="${b().linkedin}" target="_blank">${b().linkedin}</a>`,
+      ];
+      lines.forEach(l => addLine(l));
+    }
+
+    function renderResume() {
+      renderAbout(); addEmpty();
+      renderEducation(); addEmpty();
+      renderExperience(); addEmpty();
+      renderStack(); addEmpty();
+      renderSkills(); addEmpty();
+      renderRepos(); addEmpty();
+      renderContact();
+    }
+
+    function renderHelp() {
+      addSectionHeader(t().sections.commands);
+      addEmpty();
+      const table = el('div', 'help-table');
+      t().help.forEach(([cmd, desc]) => {
+        table.appendChild(el('span', 'help-cmd', cmd));
+        table.appendChild(el('span', 'help-desc', desc));
+      });
+      addLine(table);
+    }
+
+    function renderNeofetch() {
+      const nf = t().neofetch;
+      const info = [
+        `<span class="prompt">${loc('name')}</span>@<span class="prompt">resume</span>`,
+        `<span class="comment">──────────────────────</span>`,
+        `<span class="keyword">${nf.Title}:</span>    ${loc('title')}`,
+        `<span class="keyword">${nf.Host}:</span>     ${loc('location')}`,
+        `<span class="keyword">${nf.Kernel}:</span>   JavaScript ES2024`,
+        `<span class="keyword">${nf.Shell}:</span>    resume-terminal.js`,
+        `<span class="keyword">${nf.Stack}:</span>    ${C.stack.languages.slice(0, 4).join(', ')}`,
+        `<span class="keyword">${nf.Uptime}:</span>   ${C.experience[0]?.period || 'N/A'}`,
+        `<span class="keyword">${nf.Repos}:</span>    ${C.repos.length} public`,
+        `<span class="keyword">${nf.Stars}:</span>    ${C.repos.reduce((s, r) => s + r.stars, 0)} total`,
+      ];
+      const container = el('div', '');
+      container.style.display = 'flex';
+      container.style.gap = '24px';
+      const artDiv = el('div', 'ascii-art');
+      b().avatar.forEach(a => { artDiv.appendChild(el('div', '', a)); });
+      const infoDiv = el('div', '');
+      info.forEach(i => { infoDiv.appendChild(el('div', '', i)); });
+      container.appendChild(artDiv);
+      container.appendChild(infoDiv);
+      addLine(container);
+    }
+
+    function handleLang(args) {
+      if (args === 'en' || args === 'zh') {
+        switchLang(args);
+        addLine(`<span class="string">${t().langSwitched(args)}</span>`);
+      } else {
+        addLine(t().langUsage);
+      }
+    }
+
+    const commands = {
+      about: () => renderAbout(),
+      education: () => renderEducation(),
+      experience: () => renderExperience(),
+      stack: () => renderStack(),
+      skills: () => renderSkills(),
+      repos: () => renderRepos(),
+      contact: () => renderContact(),
+      resume: () => renderResume(),
+      neofetch: () => renderNeofetch(),
+      help: () => renderHelp(),
+      lang: (args) => handleLang(args),
+      clear: () => { output.innerHTML = ''; return null; },
+    };
+
+    async function typePrompt(cmd) {
+      const line = el('div', 'line');
+      line.innerHTML = `<span class="prompt">visitor@page</span>:<span class="path">~</span>$ `;
+      const cmdSpan = el('span', 'command');
+      line.appendChild(cmdSpan);
+      output.appendChild(line);
+      for (let i = 0; i < cmd.length; i++) {
+        cmdSpan.textContent += cmd[i];
+        await sleep(40 + Math.random() * 50);
+      }
+    }
+
+    function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    async function bootSequence() {
+      const bl = t().bootLoaded;
+      const bootLines = [
+        { text: `<span class="comment">${t().booting(b().name)}</span>`, delay: 200 },
+        { text: `<span class="comment">[  OK  ]</span> ${bl.profile}`, delay: 120 },
+        { text: `<span class="comment">[  OK  ]</span> ${bl.education}`, delay: 120 },
+        { text: `<span class="comment">[  OK  ]</span> ${bl.experience}`, delay: 120 },
+        { text: `<span class="comment">[  OK  ]</span> ${bl.stack}`, delay: 120 },
+        { text: `<span class="comment">[  OK  ]</span> ${bl.repos}`, delay: 120 },
+        { text: `<span class="comment">[  OK  ]</span> ${bl.ready}`, delay: 250 },
+      ];
+      for (const bl of bootLines) {
+        addLine(bl.text);
+        await sleep(bl.delay);
+      }
+      addEmpty();
+      addLine(`<span class="string">${t().welcome(loc('name'))}</span>`);
+      addLine(t().hint);
+      addEmpty();
+      await typePrompt('neofetch');
+      addEmpty();
+      renderNeofetch();
+      addEmpty();
+      addCursor();
+    }
+
+    function addCursor() {
+      const existing = output.querySelector('.cursor');
+      if (existing) existing.remove();
+      const line = el('div', 'line');
+      line.innerHTML = `<span class="prompt">visitor@page</span>:<span class="path">~</span>$ `;
+      line.appendChild(el('span', 'cursor'));
+      output.appendChild(line);
+    }
+
+    function removeCursor() {
+      const cursor = output.querySelector('.cursor');
+      if (cursor) { const line = cursor.closest('.line'); if (line) line.remove(); }
+    }
+
+    let currentInput = '';
+    const cmdHistory = [];
+    let historyIdx = -1;
+
+    function updateCurrentLine() {
+      const cursor = output.querySelector('.cursor');
+      if (!cursor) return;
+      const line = cursor.closest('.line');
+      if (!line) return;
+      line.innerHTML = `<span class="prompt">visitor@page</span>:<span class="path">~</span>$ <span class="command">${escapeHtml(currentInput)}</span>`;
+      line.appendChild(el('span', 'cursor'));
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+      if (e.key === 'Enter') {
+        const raw = currentInput.trim();
+        const parts = raw.split(/\s+/);
+        const cmd = parts[0].toLowerCase();
+        const args = parts.slice(1).join(' ');
+        removeCursor();
+        if (raw) {
+          cmdHistory.unshift(raw);
+          historyIdx = -1;
+          addPrompt(raw);
+          addEmpty();
+          if (commands[cmd]) {
+            const result = commands[cmd](args);
+            if (result !== null) addEmpty();
+          } else {
+            addLine(`<span style="color:#ff5f57">${t().cmdNotFound(escapeHtml(cmd))}</span>`);
+            addEmpty();
+          }
+        } else {
+          addPrompt('');
+          addEmpty();
+        }
+        currentInput = '';
+        addCursor();
+        output.scrollTop = output.scrollHeight;
+      } else if (e.key === 'Backspace') {
+        currentInput = currentInput.slice(0, -1);
+        updateCurrentLine();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (cmdHistory.length && historyIdx < cmdHistory.length - 1) {
+          historyIdx++;
+          currentInput = cmdHistory[historyIdx];
+          updateCurrentLine();
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (historyIdx > 0) {
+          historyIdx--;
+          currentInput = cmdHistory[historyIdx];
+        } else {
+          historyIdx = -1;
+          currentInput = '';
+        }
+        updateCurrentLine();
+      } else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) {
+        currentInput += e.key;
+        updateCurrentLine();
+      }
+    });
+
+    updateLangBadge();
+    bootSequence();
+  </script>
+</body>
+</html>
